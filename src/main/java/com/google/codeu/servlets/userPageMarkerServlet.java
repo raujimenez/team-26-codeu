@@ -69,7 +69,8 @@ public class userPageMarkerServlet extends HttpServlet {
       Listing listingObject = allListings.get(i);
 
       if(!listingObject.getTitle().equals("marker_in_map")){
-        markerContent = listingObject.getTitle();
+        // Marker content is shown as HTML in the map info window, so escape the raw title.
+        markerContent = Jsoup.clean(listingObject.getTitle(), Whitelist.none());
         id=listingObject.getId();
       }else{
         double lat = listingObject.getLat();

@@ -30,8 +30,6 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import org.jsoup.Jsoup;
-import org.jsoup.safety.Whitelist;
 
 /** Handles fetching and saving {@link Message} instances. */
 @WebServlet("/messages")
@@ -64,7 +62,7 @@ public class MessageServlet extends HttpServlet {
 
     List<Listing> listings = datastore.getListings(user, "user");
     Gson gson = new Gson();
-    String json = gson.toJson(listings);
+    String json = gson.toJson(HtmlSanitizer.cleanListings(listings));
 
     response.getWriter().println(json);
   }
@@ -82,16 +80,7 @@ public class MessageServlet extends HttpServlet {
     String user = userService.getCurrentUser().getEmail();
     String userEnteredContent = request.getParameter("text");
 
-    Whitelist whitelist = Whitelist.relaxed();
-    whitelist.addTags("span");
-    whitelist.addAttributes("span", "style");
-    whitelist.addTags("s");
-    String userText = Jsoup.clean(userEnteredContent, whitelist);
-
-    String regex = "(https?://\\S+\\.(png|jpg|gif))";
-    String replacement = "<img src=\"$1\" />";
-    
-    String textWithImagesReplaced = userText.replaceAll(regex, replacement);
+    String textWithImagesReplaced = HtmlSanitizer.cleanRichTextWithImages(userEnteredContent);
 
     Message message = new Message(user, textWithImagesReplaced);
     datastore.storeMessage(message);

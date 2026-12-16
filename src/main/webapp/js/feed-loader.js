@@ -43,7 +43,12 @@ function buildMessageDiv(message) {
     bodyDiv.classList.add('border-left');
     bodyDiv.classList.add('border-bottom');
     bodyDiv.classList.add('border-right');
-    bodyDiv.innerHTML = message.text; 
+    // message.text is rendered as HTML on purpose (formatting tags and <img>).
+    // This is only safe because the servlets that store it (MessageServlet,
+    // FormHandlerServlet) run Jsoup.clean with an allow-list on the final HTML,
+    // after image URLs are converted to <img> tags. Do not store message text
+    // by any other path without the same server-side sanitizing.
+    bodyDiv.innerHTML = message.text;
     
     const messageDiv = document.createElement('div');
     messageDiv.classList.add("message-div");

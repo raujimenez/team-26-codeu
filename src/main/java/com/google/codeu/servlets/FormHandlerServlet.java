@@ -22,9 +22,6 @@ import com.google.cloud.vision.v1.ImageAnnotatorClient;
 import com.google.protobuf.ByteString;
 import java.io.ByteArrayOutputStream;
 
-import org.jsoup.Jsoup;
-import org.jsoup.safety.Whitelist;
-
 import java.io.IOException;
 import java.util.List;
 import java.util.ArrayList;
@@ -97,18 +94,10 @@ public class FormHandlerServlet extends HttpServlet {
             userEnteredContent = text;
         }
 
-        Whitelist whitelist = Whitelist.relaxed();
-        whitelist.addTags("span");
-        whitelist.addAttributes("span", "style");
-        whitelist.addTags("s");
-        String userText = Jsoup.clean(userEnteredContent, whitelist);
+        String textWithImagesReplaced = HtmlSanitizer.cleanRichTextWithImages(userEnteredContent);
 
-        //Changes the images that are not uploaded by the user
-        String regex = "(https?://\\S+\\.(png|jpg|gif))";
-        String replacement = "<img src=\"$1\" />";
-        String textWithImagesReplaced = userText.replaceAll(regex, replacement);
-
-        if(request.getParameter("title") != null) {
+        String rawTitle = request.getParameter("title");
+        if(rawTitle != null) {
             String priceString = request.getParameter("price");
             double price = 0;
             if(priceString != null && !priceString.isEmpty()) {
@@ -116,7 +105,7 @@ public class FormHandlerServlet extends HttpServlet {
                 price = Double.parseDouble(priceString);
             }
 
-            Listing listing = new Listing(user, request.getParameter("title"), textWithImagesReplaced, 0.0, 0.0, "", price, imageUrl);
+            Listing listing = new Listing(user, rawTitle.trim(), textWithImagesReplaced, 0.0, 0.0, "", price, imageUrl);
             datastore.storeListing(listing);
             response.sendRedirect("/viewListing.html?id=" + listing.getId().toString());
         }

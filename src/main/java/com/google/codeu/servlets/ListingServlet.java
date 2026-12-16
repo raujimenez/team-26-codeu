@@ -36,8 +36,6 @@ import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
-import org.jsoup.Jsoup;
-import org.jsoup.safety.Whitelist;
 
 /** Handles fetching and saving {@link Message} instances. */
 @WebServlet("/listings")
@@ -76,7 +74,7 @@ public class ListingServlet extends HttpServlet {
        */
       List<Listing> listings = datastore.getListings(user,"user");
       Gson gson = new Gson();
-      String json = gson.toJson(listings);
+      String json = gson.toJson(HtmlSanitizer.cleanListings(listings));
       response.getWriter().println(json);
       return;
     }
@@ -86,7 +84,7 @@ public class ListingServlet extends HttpServlet {
        */
       List<Listing> listings = datastore.getListings(id, "id");
       Gson gson = new Gson();
-      String json = gson.toJson(listings);
+      String json = gson.toJson(HtmlSanitizer.cleanListings(listings));
       response.getWriter().println(json);
       return;
     }
@@ -104,7 +102,8 @@ public class ListingServlet extends HttpServlet {
     }
 
     String user = userService.getCurrentUser().getEmail();
-    String listingTitle = request.getParameter("title");
+    String rawTitle = request.getParameter("title");
+    String listingTitle = rawTitle == null ? "" : rawTitle.trim();
     String userEnteredContent = request.getParameter("text");
     double price = Double.parseDouble(request.getParameter("price"));
 
@@ -131,18 +130,9 @@ public class ListingServlet extends HttpServlet {
       userEnteredContent +=  "   " + joinedLabels;
     }
 
-    Whitelist whitelist = Whitelist.relaxed();
-    whitelist.addTags("span");
-    whitelist.addAttributes("span", "style");
-    whitelist.addTags("s");
-    String userText = Jsoup.clean(userEnteredContent, whitelist);
+    String textWithImagesReplaced = HtmlSanitizer.cleanRichTextWithImages(userEnteredContent);
 
-    String regex = "(https?://\\S+\\.(png|jpg|gif))";
-    String replacement = "<img src=\"$1\" />";
-    
-    String textWithImagesReplaced = userText.replaceAll(regex, replacement);
-
-    Listing listing = new Listing(user, request.getParameter("title"), textWithImagesReplaced, 0, 0, "", price, imageUrl);
+    Listing listing = new Listing(user, listingTitle, textWithImagesReplaced, 0, 0, "", price, imageUrl);
     datastore.storeListing(listing);
 
     response.sendRedirect("/user-page.html?user=" + user);
