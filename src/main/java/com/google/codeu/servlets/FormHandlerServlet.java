@@ -22,9 +22,6 @@ import com.google.cloud.vision.v1.ImageAnnotatorClient;
 import com.google.protobuf.ByteString;
 import java.io.ByteArrayOutputStream;
 
-import org.jsoup.Jsoup;
-import org.jsoup.safety.Whitelist;
-
 import java.io.IOException;
 import java.util.List;
 import java.util.ArrayList;

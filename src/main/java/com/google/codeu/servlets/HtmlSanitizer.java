@@ -31,9 +31,12 @@ final class HtmlSanitizer {
     return Jsoup.clean(html, richTextWhitelist());
   }
 
-  /** Turns image URLs into img tags, then sanitizes the whole result. */
+  /** Turns bare image URLs into img tags, then sanitizes the whole result. */
   static String cleanRichTextWithImages(String userText) {
-    String regex = "(https?://[^\\s\"'<>]+\\.(png|jpg|gif))";
+    if (userText == null) {
+      return "";
+    }
+    String regex = "(?<![=\"'])(https?://[^\\s\"'<>]+\\.(png|jpg|gif))";
     String replacement = "<img src=\"$1\" />";
     return cleanRichText(userText.replaceAll(regex, replacement));
   }
