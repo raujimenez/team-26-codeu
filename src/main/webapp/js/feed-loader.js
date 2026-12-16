@@ -43,7 +43,12 @@ function buildMessageDiv(message) {
     bodyDiv.classList.add('border-left');
     bodyDiv.classList.add('border-bottom');
     bodyDiv.classList.add('border-right');
-    bodyDiv.innerHTML = message.text; 
+    // message.text is intentionally rendered as HTML: the servlets that store it
+    // (MessageServlet, FormHandlerServlet) sanitize it with a Jsoup allow-list that
+    // keeps formatting tags and then turn image URLs into <img> tags. Using
+    // textContent here would show those tags as raw text. All other user-supplied
+    // fields (username, timestamp) are inserted as text nodes above.
+    bodyDiv.innerHTML = message.text;
     
     const messageDiv = document.createElement('div');
     messageDiv.classList.add("message-div");
