@@ -97,18 +97,7 @@ public class FormHandlerServlet extends HttpServlet {
             userEnteredContent = text;
         }
 
-        Whitelist whitelist = Whitelist.relaxed();
-        whitelist.addTags("span");
-        whitelist.addAttributes("span", "style");
-        whitelist.addTags("s");
-        // Only http/https image sources are allowed.
-        whitelist.addProtocols("img", "src", "http", "https");
-
-        // Replace image URLs first, then sanitize the whole result so that nothing
-        // the user typed can reach the page unsanitized.
-        String regex = "(https?://[^\\s\"'<>]+\\.(png|jpg|gif))";
-        String replacement = "<img src=\"$1\" />";
-        String textWithImagesReplaced = Jsoup.clean(userEnteredContent.replaceAll(regex, replacement), whitelist);
+        String textWithImagesReplaced = HtmlSanitizer.cleanRichTextWithImages(userEnteredContent);
 
         String rawTitle = request.getParameter("title");
         if(rawTitle != null) {
@@ -119,7 +108,7 @@ public class FormHandlerServlet extends HttpServlet {
                 price = Double.parseDouble(priceString);
             }
 
-            Listing listing = new Listing(user, Jsoup.clean(rawTitle, Whitelist.none()), textWithImagesReplaced, 0.0, 0.0, "", price, imageUrl);
+            Listing listing = new Listing(user, rawTitle.trim(), textWithImagesReplaced, 0.0, 0.0, "", price, imageUrl);
             datastore.storeListing(listing);
             response.sendRedirect("/viewListing.html?id=" + listing.getId().toString());
         }

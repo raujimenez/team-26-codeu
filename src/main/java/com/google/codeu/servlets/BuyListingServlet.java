@@ -36,7 +36,7 @@ public class BuyListingServlet extends HttpServlet {
 
         List<Listing> messages = datastore.getAllListings();
         Gson gson = new Gson();
-        String json = gson.toJson(messages);
+        String json = gson.toJson(HtmlSanitizer.cleanListings(messages));
 
         response.getOutputStream().println(json);
     }

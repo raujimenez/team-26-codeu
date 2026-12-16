@@ -35,7 +35,7 @@ public class MessageFeedServlet extends HttpServlet {
 
         List<Message> messages = datastore.getAllMessages();
         Gson gson = new Gson();
-        String json = gson.toJson(messages);
+        String json = gson.toJson(HtmlSanitizer.cleanMessages(messages));
 
         response.getOutputStream().println(json);
     }

@@ -64,7 +64,7 @@ public class MessageServlet extends HttpServlet {
 
     List<Listing> listings = datastore.getListings(user, "user");
     Gson gson = new Gson();
-    String json = gson.toJson(listings);
+    String json = gson.toJson(HtmlSanitizer.cleanListings(listings));
 
     response.getWriter().println(json);
   }
@@ -82,18 +82,7 @@ public class MessageServlet extends HttpServlet {
     String user = userService.getCurrentUser().getEmail();
     String userEnteredContent = request.getParameter("text");
 
-    Whitelist whitelist = Whitelist.relaxed();
-    whitelist.addTags("span");
-    whitelist.addAttributes("span", "style");
-    whitelist.addTags("s");
-    // Only http/https image sources are allowed.
-    whitelist.addProtocols("img", "src", "http", "https");
-
-    // Replace image URLs first, then sanitize the whole result so that nothing
-    // the user typed can reach the page unsanitized.
-    String regex = "(https?://[^\\s\"'<>]+\\.(png|jpg|gif))";
-    String replacement = "<img src=\"$1\" />";
-    String textWithImagesReplaced = Jsoup.clean(userEnteredContent.replaceAll(regex, replacement), whitelist);
+    String textWithImagesReplaced = HtmlSanitizer.cleanRichTextWithImages(userEnteredContent);
 
     Message message = new Message(user, textWithImagesReplaced);
     datastore.storeMessage(message);

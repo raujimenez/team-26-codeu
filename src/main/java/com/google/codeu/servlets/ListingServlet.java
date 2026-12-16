@@ -76,7 +76,7 @@ public class ListingServlet extends HttpServlet {
        */
       List<Listing> listings = datastore.getListings(user,"user");
       Gson gson = new Gson();
-      String json = gson.toJson(listings);
+      String json = gson.toJson(HtmlSanitizer.cleanListings(listings));
       response.getWriter().println(json);
       return;
     }
@@ -86,7 +86,7 @@ public class ListingServlet extends HttpServlet {
        */
       List<Listing> listings = datastore.getListings(id, "id");
       Gson gson = new Gson();
-      String json = gson.toJson(listings);
+      String json = gson.toJson(HtmlSanitizer.cleanListings(listings));
       response.getWriter().println(json);
       return;
     }
@@ -105,7 +105,7 @@ public class ListingServlet extends HttpServlet {
 
     String user = userService.getCurrentUser().getEmail();
     String rawTitle = request.getParameter("title");
-    String listingTitle = rawTitle == null ? "" : Jsoup.clean(rawTitle, Whitelist.none());
+    String listingTitle = rawTitle == null ? "" : rawTitle.trim();
     String userEnteredContent = request.getParameter("text");
     double price = Double.parseDouble(request.getParameter("price"));
 
@@ -132,18 +132,7 @@ public class ListingServlet extends HttpServlet {
       userEnteredContent +=  "   " + joinedLabels;
     }
 
-    Whitelist whitelist = Whitelist.relaxed();
-    whitelist.addTags("span");
-    whitelist.addAttributes("span", "style");
-    whitelist.addTags("s");
-    // Only http/https image sources are allowed.
-    whitelist.addProtocols("img", "src", "http", "https");
-
-    // Replace image URLs first, then sanitize the whole result so that nothing
-    // the user typed can reach the page unsanitized.
-    String regex = "(https?://[^\\s\"'<>]+\\.(png|jpg|gif))";
-    String replacement = "<img src=\"$1\" />";
-    String textWithImagesReplaced = Jsoup.clean(userEnteredContent.replaceAll(regex, replacement), whitelist);
+    String textWithImagesReplaced = HtmlSanitizer.cleanRichTextWithImages(userEnteredContent);
 
     Listing listing = new Listing(user, listingTitle, textWithImagesReplaced, 0, 0, "", price, imageUrl);
     datastore.storeListing(listing);
