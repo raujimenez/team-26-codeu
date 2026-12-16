@@ -86,12 +86,14 @@ public class MessageServlet extends HttpServlet {
     whitelist.addTags("span");
     whitelist.addAttributes("span", "style");
     whitelist.addTags("s");
-    String userText = Jsoup.clean(userEnteredContent, whitelist);
+    // Only http/https image sources are allowed.
+    whitelist.addProtocols("img", "src", "http", "https");
 
-    String regex = "(https?://\\S+\\.(png|jpg|gif))";
+    // Replace image URLs first, then sanitize the whole result so that nothing
+    // the user typed can reach the page unsanitized.
+    String regex = "(https?://[^\\s\"'<>]+\\.(png|jpg|gif))";
     String replacement = "<img src=\"$1\" />";
-    
-    String textWithImagesReplaced = userText.replaceAll(regex, replacement);
+    String textWithImagesReplaced = Jsoup.clean(userEnteredContent.replaceAll(regex, replacement), whitelist);
 
     Message message = new Message(user, textWithImagesReplaced);
     datastore.storeMessage(message);

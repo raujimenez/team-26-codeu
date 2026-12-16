@@ -104,7 +104,8 @@ public class ListingServlet extends HttpServlet {
     }
 
     String user = userService.getCurrentUser().getEmail();
-    String listingTitle = request.getParameter("title");
+    String rawTitle = request.getParameter("title");
+    String listingTitle = rawTitle == null ? "" : Jsoup.clean(rawTitle, Whitelist.none());
     String userEnteredContent = request.getParameter("text");
     double price = Double.parseDouble(request.getParameter("price"));
 
@@ -135,14 +136,16 @@ public class ListingServlet extends HttpServlet {
     whitelist.addTags("span");
     whitelist.addAttributes("span", "style");
     whitelist.addTags("s");
-    String userText = Jsoup.clean(userEnteredContent, whitelist);
+    // Only http/https image sources are allowed.
+    whitelist.addProtocols("img", "src", "http", "https");
 
-    String regex = "(https?://\\S+\\.(png|jpg|gif))";
+    // Replace image URLs first, then sanitize the whole result so that nothing
+    // the user typed can reach the page unsanitized.
+    String regex = "(https?://[^\\s\"'<>]+\\.(png|jpg|gif))";
     String replacement = "<img src=\"$1\" />";
-    
-    String textWithImagesReplaced = userText.replaceAll(regex, replacement);
+    String textWithImagesReplaced = Jsoup.clean(userEnteredContent.replaceAll(regex, replacement), whitelist);
 
-    Listing listing = new Listing(user, request.getParameter("title"), textWithImagesReplaced, 0, 0, "", price, imageUrl);
+    Listing listing = new Listing(user, listingTitle, textWithImagesReplaced, 0, 0, "", price, imageUrl);
     datastore.storeListing(listing);
 
     response.sendRedirect("/user-page.html?user=" + user);

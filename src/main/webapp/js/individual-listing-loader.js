@@ -15,7 +15,10 @@ function fetchListings() {
     .then(listings => {
       const listingsContainer = document.getElementById("listing-container");
       if (listings.length == 0) {
-        listingsContainer.innerHTML = "<p>The post with id = " + parameterID + "</p>";
+        const notFound = document.createElement("p");
+        notFound.textContent = "The post with id = " + parameterID;
+        listingsContainer.innerHTML = "";
+        listingsContainer.appendChild(notFound);
       } else {
         listingsContainer.innerHTML = "";
       }
@@ -56,7 +59,15 @@ function buildListingsDiv(listing) {
   const tableRow = document.createElement("tr");
   
   const listingTitle = document.createElement("td");
-  listingTitle.innerHTML = '<font size=+1.5>' + listing.title + '<span class="badge badge-success" style="margin-left: 0.5em"> $' + listing.price.toFixed(2) + '</span>' +'</font>';
+  const titleFont = document.createElement("font");
+  titleFont.size = "+1.5";
+  titleFont.appendChild(document.createTextNode(listing.title));
+  const priceBadge = document.createElement("span");
+  priceBadge.className = "badge badge-success";
+  priceBadge.style.marginLeft = "0.5em";
+  priceBadge.textContent = " $" + listing.price.toFixed(2);
+  titleFont.appendChild(priceBadge);
+  listingTitle.appendChild(titleFont);
   const listingDate = document.createElement("td");
   listingDate.classList.add("text-right");
   listingDate.innerHTML = '<font class="text-right text-muted" size="-1">' + new Date(listing.timestamp).toLocaleTimeString('en-US') + '</font>';

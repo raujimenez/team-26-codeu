@@ -115,7 +115,9 @@ function buildMessageDiv(message) {
   const listItem = document.createElement('li'); 
   listItem.classList.add('list-group-item');
   listItem.classList.add('bg-light');
-  listItem.innerHTML = '<b>' + message.title + '</b>';
+  const titleBold = document.createElement('b');
+  titleBold.textContent = message.title;
+  listItem.appendChild(titleBold);
   listItem.appendChild(cardPrice);
   listItem.appendChild(cardBtn);
 
